@@ -1,0 +1,9 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homepage-worker
+  namespace: tulip
+spec:
+  template:
+    spec:
+      runtimeClassName: gvisor
