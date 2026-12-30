@@ -58,6 +58,9 @@ spec:
               value: "0.0.0.0"
             - name: CP_PORT
               value: "8788"
+            # Same ingress-shape reasoning as the worker's TRUST_PROXY.
+            - name: TRUST_PROXY
+              value: "1"
             - name: BROKER_REDIS_URL
               value: redis://redis.tulip.svc.cluster.local:6379
             - name: K8S_NAMESPACE

@@ -13,7 +13,7 @@ describe("targetReplicas", () => {
   });
 
   it("scales down only when everything fits one fewer worker", () => {
-    expect(targetReplicas({ ...base, waiting: 0, bound: 4, replicas: 2 })).toBe(1);
+    expect(targetReplicas({ ...base, waiting: 0, bound: 4, replicas: 2, minHostBound: 0 })).toBe(1);
   });
 
   it("does not scale down below min", () => {
@@ -50,5 +50,23 @@ describe("effectiveBound", () => {
 
   it("never subtracts (more scheduled replicas than worst case clamp)", () => {
     expect(effectiveBound({ bound: 5, replicas: 3, maxReplicas: 2, maxSessions })).toBe(5);
+  });
+});
+
+describe("targetReplicas scale-down guard (minHostBound)", () => {
+  const maxSessions = 8;
+
+  it("refuses scale-down while every worker holds sessions", () => {
+    // 2 workers, 4 bound on each: aggregate fits 1 worker (4 <= 8) but k8s
+    // picks the pod to delete arbitrarily — a busy one dies mid-session.
+    expect(
+      targetReplicas({ waiting: 0, bound: 8, replicas: 2, min: 1, max: 3, maxSessions, minHostBound: 4 }),
+    ).toBe(2);
+  });
+
+  it("allows scale-down once some worker is fully idle", () => {
+    expect(
+      targetReplicas({ waiting: 0, bound: 8, replicas: 2, min: 1, max: 3, maxSessions, minHostBound: 0 }),
+    ).toBe(1);
   });
 });

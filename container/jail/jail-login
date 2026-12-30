@@ -56,11 +56,16 @@ exec unshare \
   --propagation=unchanged \
   --pid \
   --ipc \
+  --net \
   --fork \
   /bin/sh -c '
     set -eu
     mount -t proc proc /proc
     mount -t tmpfs -o size=64m,mode=1777 tmpfs /dev/shm
+    # Loopback only: the old box ran --network none, and the collapse must
+    # not hand every visitor the worker pod network (redis admission state
+    # is one redis-cli away otherwise). No other interface exists in this ns.
+    ip link set lo up
     # Stage the box content mount where the home bind cannot cover it, then
     # re-bind it read-only at the same path inside the (writable) home.
     mount --bind /home/tulip/content '"$base"'/content

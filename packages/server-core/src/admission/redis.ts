@@ -263,8 +263,10 @@ export class RedisAdmission implements AdmissionStore {
     const verdict = await this.tryAcquire(visitorId);
     if (verdict.verdict !== "admit") {
       // The slot reserved at grant time was taken meanwhile (a local create
-      // slipped in). Restore the ticket so the caller keeps its queue spot.
-      await this.restoreTicket(ticket, visitorId);
+      // slipped in). Restore the ticket with its ORIGINAL pin — restamping
+      // this host would convert a globally-drainable ticket into one only
+      // this (possibly full) host may ever complete.
+      await this.restoreTicket(ticket, visitorId, t.p);
     }
     return { outcome: "valid", verdict, ticket, visitorId };
   }
@@ -336,8 +338,12 @@ export class RedisAdmission implements AdmissionStore {
     return true;
   }
 
-  private async restoreTicket(ticket: string, visitorId: string | null): Promise<void> {
-    const t: TicketJson = { s: "queued", v: visitorId, p: this.hostId, u: this.hostPublicUrl };
+  private async restoreTicket(
+    ticket: string,
+    visitorId: string | null,
+    originalPin: string | null = this.hostId,
+  ): Promise<void> {
+    const t: TicketJson = { s: "queued", v: visitorId, p: originalPin, u: this.hostPublicUrl };
     await this.redis.set(TICKET_KEY(ticket), JSON.stringify(t), { PX: QUEUED_TTL_MS });
     await this.redis.rPush(QUEUE_KEY, ticket);
   }

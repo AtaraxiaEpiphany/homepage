@@ -34,6 +34,11 @@ export const config = {
   createRatePerMin: int("CREATE_RATE_PER_MIN", 6),
   createRateBurst: int("CREATE_RATE_BURST", 6),
   rateLimitDisabled: process.env.RATE_LIMIT_DISABLED === "1",
+  /**
+   * Trust the ingress chain for the abuse floor's IP key (see the worker's
+   * TRUST_PROXY) — the control-plane serves the public admission surface.
+   */
+  trustProxy: process.env.TRUST_PROXY === "1",
 };
 
 if (config.brokerRedisUrl === "") {

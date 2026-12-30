@@ -78,13 +78,21 @@ export class Session {
     this.cols = cols;
     this.rows = rows;
     this.exitFinalizer = onExit;
-    this.pty = spawn(jailLoginArgs(this.jailUid)[0]!, jailLoginArgs(this.jailUid).slice(1), {
-      name: "xterm-256color",
-      cols,
-      rows,
-      cwd: config.contentDir,
-      env: sessionEnv(process.env, config.jailRlimits),
-    });
+    try {
+      this.pty = spawn(jailLoginArgs(this.jailUid)[0]!, jailLoginArgs(this.jailUid).slice(1), {
+        name: "xterm-256color",
+        cols,
+        rows,
+        cwd: config.contentDir,
+        env: sessionEnv(process.env, config.jailRlimits),
+      });
+    } catch (err) {
+      // The uid was leased before the spawn; a synchronous node-pty throw
+      // (missing jail-login, pty allocation failure) must refund it or 32
+      // failed creates brick the free list until restart.
+      releaseUid(this.jailUid);
+      throw err;
+    }
 
     setGauge("sessions_active", ++liveSessions);
     this.pty.onData((data) => {

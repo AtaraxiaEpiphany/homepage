@@ -5,13 +5,17 @@
  *
  * Policy: waiting-room tickets are unmet demand — grow toward max while any
  * exist. Scale down only when the whole system (bound sessions plus
- * waiters) provably fits one fewer worker, so a busy worker never dies
- * under live sessions.
+ * waiters) provably fits one fewer worker AND at least one worker is
+ * fully idle (minHostBound === 0): the Deployment controller picks which
+ * pod dies by ordinal, not by busyness, so a fleet-wide aggregate alone
+ * can still kill a worker holding live sessions.
  */
 export function targetReplicas(input: {
   waiting: number;
   /** Sum of fresh workers' live-session counts. */
   bound: number;
+  /** Lowest live-session count across fresh workers. */
+  minHostBound: number;
   replicas: number;
   min: number;
   max: number;
@@ -19,7 +23,11 @@ export function targetReplicas(input: {
 }): number {
   const replicas = Math.min(Math.max(input.replicas, input.min), input.max);
   if (input.waiting > 0) return replicas < input.max ? replicas + 1 : replicas;
-  if (input.bound + input.waiting <= (replicas - 1) * input.maxSessions && replicas > input.min) {
+  if (
+    input.bound + input.waiting <= (replicas - 1) * input.maxSessions &&
+    input.minHostBound === 0 &&
+    replicas > input.min
+  ) {
     return replicas - 1;
   }
   return replicas;

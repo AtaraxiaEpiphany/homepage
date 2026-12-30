@@ -21,7 +21,7 @@ import {
 } from "@homepage/server-core";
 import { config } from "./config.js";
 
-const app = Fastify({ logger: true, bodyLimit: 1024 * 1024 });
+const app = Fastify({ logger: true, bodyLimit: 1024 * 1024, trustProxy: config.trustProxy });
 const rateLimiter = createRateLimiter({
   createRatePerMin: config.createRatePerMin,
   createRateBurst: config.createRateBurst,
@@ -76,10 +76,11 @@ try {
   app.log.warn({ err }, "k8s API unavailable — scaler disabled, admission only");
 }
 
-const readFleet = async (): Promise<{ bound: number; freshCount: number }> => {
+const readFleet = async (): Promise<{ bound: number; minBound: number; freshCount: number }> => {
   const all = await redis.hGetAll(HOSTS_KEY);
   const now = Date.now();
   let bound = 0;
+  let minBound = Number.MAX_SAFE_INTEGER;
   let freshCount = 0;
   for (const raw of Object.values(all)) {
     try {
@@ -87,17 +88,18 @@ const readFleet = async (): Promise<{ bound: number; freshCount: number }> => {
       if (now - rec.ts < HOST_STALE_MS) {
         freshCount += 1;
         bound += Math.max(0, rec.bound);
+        minBound = Math.min(minBound, Math.max(0, rec.bound));
       }
     } catch {
       // skip malformed heartbeats
     }
   }
-  return { bound, freshCount };
+  return { bound, minBound: freshCount === 0 ? 0 : minBound, freshCount };
 };
 
 const reconcile = async (): Promise<void> => {
   try {
-    const { bound } = await readFleet();
+    const { bound, minBound } = await readFleet();
     aggregateBound = bound;
     if (scale === null) return;
     const waiting = await redis.lLen(QUEUE_KEY);
@@ -110,6 +112,7 @@ const reconcile = async (): Promise<void> => {
     const target = targetReplicas({
       waiting,
       bound,
+      minHostBound: minBound,
       replicas,
       min: config.scalerMinReplicas,
       max: config.scalerMaxReplicas,
@@ -147,7 +150,10 @@ await app.register(cors,
         origin: (origin, cb) =>
           cb(null, origin !== undefined && config.corsOrigins.includes(origin)),
       }
-    : { origin: true },
+    : // No allowlist = fail closed: the admission surface is public and
+      // cross-origin fetches from third-party pages could drain the shared
+      // create bucket. Configure CORS_ORIGINS for the Pages origin.
+      { origin: false },
 );
 
 app.get("/api/health", async () => ({ ok: true }));

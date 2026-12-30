@@ -19,3 +19,6 @@ spec:
               value: "3"
             - name: REATTACH_GRACE_MS
               value: "3000"
+            # The status frame should report the image that actually runs.
+            - name: IMAGE
+              value: localhost/homepage-worker:dev
