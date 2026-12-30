@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { randomUUID } from "node:crypto";
 import { createClient } from "redis";
-import type { AppsV1Api } from "@kubernetes/client-node";
+import { setHeaderOptions, type AppsV1Api } from "@kubernetes/client-node";
 import {
   createOpsGuard,
   createRateLimiter,
@@ -91,7 +91,10 @@ const reconcile = async (): Promise<void> => {
     aggregateBound = bound;
     if (scale === null) return;
     const waiting = await redis.lLen(QUEUE_KEY);
-    const dep = await scale.readNamespacedDeployment(config.workerDeployment, config.namespace);
+    const dep = await scale.readNamespacedDeployment({
+      name: config.workerDeployment,
+      namespace: config.namespace,
+    });
     const replicas = dep.status?.replicas ?? dep.spec?.replicas ?? 1;
     const target = targetReplicas({
       waiting,
@@ -103,19 +106,18 @@ const reconcile = async (): Promise<void> => {
     });
     if (target !== replicas) {
       incCounter("scaler_patches_total", { direction: target > replicas ? "up" : "down" });
-      await scale.patchNamespacedDeployment(
-        config.workerDeployment,
-        config.namespace,
+      await scale.patchNamespacedDeploymentScale(
         {
-          metadata: { name: config.workerDeployment, namespace: config.namespace },
-          spec: { replicas: target },
+          name: config.workerDeployment,
+          namespace: config.namespace,
+          body: {
+            metadata: { name: config.workerDeployment, namespace: config.namespace },
+            spec: { replicas: target },
+          },
         },
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { headers: { "Content-Type": "application/strategic-merge-patch+json" } },
+        // The generated patch serializer would negotiate json-patch, which an
+        // object body is not — force the scale-subresource merge type.
+        setHeaderOptions("Content-Type", "application/strategic-merge-patch+json"),
       );
       app.log.info({ from: replicas, to: target, waiting, bound }, "scaler patched replicas");
     }
