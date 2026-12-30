@@ -7,3 +7,5 @@ images:
     newTag: dev
   - name: localhost/homepage-control-plane
     newTag: dev
+patches:
+  - path: ratelimit-patch.yaml

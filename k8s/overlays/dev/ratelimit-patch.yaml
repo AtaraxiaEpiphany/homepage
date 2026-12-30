@@ -1,0 +1,16 @@
+# Dev-only: the e2e/saturation harness shares one IP through the
+# port-forward, and the create bucket (6/min, deliberately shared behind a
+# proxy) eats the test load. Production keeps the floor — do not copy this.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homepage-worker
+  namespace: tulip
+spec:
+  template:
+    spec:
+      containers:
+        - name: worker
+          env:
+            - name: RATE_LIMIT_DISABLED
+              value: "1"

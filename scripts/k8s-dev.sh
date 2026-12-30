@@ -39,4 +39,11 @@ echo "==> rollout status"
 kubectl -n tulip rollout status deployment/control-plane
 kubectl -n tulip rollout status deployment/homepage-worker
 
+echo "==> reclaiming build caches (host disk is small)"
+podman image prune -f
+podman container prune -f
+# dangling layers inside the node only; images with running pods survive
+minikube ssh "sudo crictl rmi --prune" 2>/dev/null || true
+df -h /mnt/vdb | tail -1
+
 echo "==> done. Front the ingress with: minikube service -n ingress-nginx ingress-nginx-controller --url"
