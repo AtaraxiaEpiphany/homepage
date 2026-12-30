@@ -35,6 +35,12 @@ base=/var/lib/sessions/$uid
 home=$base/home
 tmp=$base/tmp
 uname=tulipj$((uid - 10000))
+# Per-jail rlimits (shell-server env defaults: 1GB address space — 512MB
+# kills fzf's Go arena reservation — 64 procs, 128 fds, 32MB file writes).
+rlimit_as=${JAIL_RLIMIT_AS_KB:-1048576}
+rlimit_procs=${JAIL_RLIMIT_PROCS:-64}
+rlimit_fds=${JAIL_RLIMIT_FDS:-128}
+rlimit_file=${JAIL_RLIMIT_FILE_KB:-32768}
 rm -rf "$base"
 # The content mountpoint must exist inside the (otherwise empty) home so the
 # read-only re-bind below lands inside it; once mounted, the mountpoint dir
@@ -64,21 +70,22 @@ exec unshare \
     mount --bind '"$tmp"' /tmp
     # Hide every session base (other tenants homes included) from this jail.
     mount -t tmpfs -o size=1m,mode=700 tmpfs /var/lib/sessions
-    # rlimits land on this shell and are inherited by everything it spawns:
-    # 1GB address space (Go binaries like fzf reserve large virtual ranges —
-    # 512MB kills them at startup), 64 procs (RLIMIT_NPROC is per-uid — the
-    # lease makes that per-session), 256 fds, 64MB file writes. Soft values:
-    # the session stays well under the box caps without a hard cliff. The
-    # shell builtin does it because prlimit self-set no-ops on this
-    # util-linux build, and the inner wrapper is zsh for the same reason.
-    # HOME/USER/LOGNAME must be re-exported: docker exec passes the box
-    # root environment straight through setpriv, and a HOME of /root
+    # rlimits land on this shell and are inherited by everything it spawns.
+    # Soft values: the session stays well under the worker pod budget
+    # without a hard cliff. The shell builtin does it because prlimit
+    # self-set no-ops on this util-linux build, and the inner wrapper is
+    # zsh for the same reason. --no-new-privs means the session can never
+    # regain capabilities through setuid binaries (the rootfs is read-only
+    # anyway).
+    # HOME/USER/LOGNAME must be re-exported: exec passes the root
+    # environment straight through setpriv, and a HOME of /root
     # sends every dotfile cache write against a directory the uid cannot
     # even traverse.
     exec setpriv \
+      --no-new-privs \
       --reuid='"$uid"' --regid='"$uid"' --clear-groups \
       -- /bin/zsh -f -c \
-      "export HOME=/home/tulip USER='"$uname"' LOGNAME='"$uname"'; ulimit -v 1048576 -u 64 -n 256 -f 65536; exec /bin/zsh -l"
+      "export HOME=/home/tulip USER='"$uname"' LOGNAME='"$uname"'; ulimit -v '"$rlimit_as"' -u '"$rlimit_procs"' -n '"$rlimit_fds"' -f '"$rlimit_file"'; exec /bin/zsh -l"
   '
   # The single-quoted block above must stay apostrophe-free: every ' inside
   # it toggles this file quoting (the "$var" splices rely on that). One

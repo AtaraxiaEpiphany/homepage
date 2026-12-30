@@ -84,6 +84,18 @@ export const config = {
   /** Jail uid range — must match the tulipjN passwd entries baked into the image. */
   jailUidBase: int("JAIL_UID_BASE", 10000),
   jailUidSlots: int("JAIL_UID_SLOTS", 32),
+  /**
+   * Per-jail rlimits, applied by jail-login's setpriv exec. Defaults: 1GB
+   * address space (512MB kills fzf's Go arena reservation), 64 procs
+   * (per-uid — the lease makes that per-session), 128 fds, 32MB file
+   * writes. The worker pod limit + session cap carry memory protection.
+   */
+  jailRlimits: {
+    asKb: int("JAIL_RLIMIT_AS_KB", 1_048_576),
+    procs: int("JAIL_RLIMIT_PROCS", 64),
+    fds: int("JAIL_RLIMIT_FDS", 128),
+    fileKb: int("JAIL_RLIMIT_FILE_KB", 32_768),
+  },
 };
 
 if (!existsSync(config.contentDir)) {
