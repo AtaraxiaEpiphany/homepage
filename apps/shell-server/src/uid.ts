@@ -1,25 +1,12 @@
 import { config } from "./config.js";
+import { createUidLease } from "./uid-lease.js";
 
 /**
- * Per-session jail uids (tulipjN, uid base..base+slots-1, fixed at image
- * build time). One uid per live session — bwrap drops to it via setpriv,
- * so kernel per-uid accounting (RLIMIT_NPROC, process ownership) becomes
- * per-session isolation for free. Release happens only after the box-side
- * stray-kill completed, so a recycled uid never inherits a live process.
+ * Configured lease over the image's jail uid range (tulipjN,
+ * base..base+slots-1, fixed at image build time via passwd entries).
+ * Mechanics live in uid-lease.ts (pure, unit-tested).
  */
-const free: number[] = [];
-for (let i = 0; i < config.jailUidSlots; i++) free.push(config.jailUidBase + i);
+const lease = createUidLease(config.jailUidBase, config.jailUidSlots);
 
-export function leaseUid(): number {
-  const uid = free.shift();
-  if (uid === undefined) {
-    // Unreachable while slots >= maxSessions (the admission invariant bounds
-    // live sessions); a spawn_failed refund is the honest answer if ever hit.
-    throw new Error("no free jail uids");
-  }
-  return uid;
-}
-
-export function releaseUid(uid: number): void {
-  if (!free.includes(uid)) free.push(uid);
-}
+export const leaseUid: () => number = lease.lease;
+export const releaseUid: (uid: number) => void = lease.release;

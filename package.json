@@ -8,9 +8,11 @@
   "scripts": {
     "dev:web": "pnpm --filter @homepage/web dev",
     "dev:server": "pnpm --filter @homepage/shell-server dev",
-    "build:shell-image": "docker compose build shell"
+    "build:shell-image": "docker compose build shell",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "puppeteer-core": "^25.12.0"
+    "puppeteer-core": "^25.12.0",
+    "vitest": "^3.2.7"
   }
 }

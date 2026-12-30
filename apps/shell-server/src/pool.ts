@@ -35,6 +35,11 @@ export class WarmPool {
     private readonly size: number,
     private readonly spawn: () => Session,
     private readonly boundCount: () => number,
+    /** Injectable settings — tests override; production reads config. */
+    private readonly settings: {
+      maxSessions: number;
+      poolShellTtlMs: number;
+    } = { maxSessions: this.settings.maxSessions, poolShellTtlMs: this.settings.poolShellTtlMs },
   ) {
     this.timer = setInterval(() => this.sweepTtl(), 30_000);
     this.timer.unref();
@@ -56,7 +61,7 @@ export class WarmPool {
     let shrunk = 0;
     while (
       this.ready.length > 0 &&
-      this.boundCount() + this.reserved() + this.queueDepth() > config.maxSessions
+      this.boundCount() + this.reserved() + this.queueDepth() > this.settings.maxSessions
     ) {
       const session = this.ready.pop()!;
       // Dying on purpose is not a refill signal — the shrink IS the refill
@@ -75,7 +80,7 @@ export class WarmPool {
     while (
       !this.disposed &&
       this.ready.length + this.inFlight < this.size &&
-      this.boundCount() + this.reserved() + this.queueDepth() < config.maxSessions
+      this.boundCount() + this.reserved() + this.queueDepth() < this.settings.maxSessions
     ) {
       this.inFlight += 1;
       try {
@@ -137,7 +142,7 @@ export class WarmPool {
   /** Kill shells older than the TTL (or already dead) and refill. */
   private sweepTtl(): void {
     if (this.disposed) return;
-    const cutoff = Date.now() - config.poolShellTtlMs;
+    const cutoff = Date.now() - this.settings.poolShellTtlMs;
     const kept: Session[] = [];
     let churned = 0;
     for (const s of this.ready) {

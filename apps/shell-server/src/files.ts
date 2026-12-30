@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { FastifyPluginAsync } from "fastify";
 import { config } from "./config.js";
+import { resolveWithin } from "./content-path.js";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_REPLAY_BYTES = 5 * 1024 * 1024; // asciinema cast for the fallback player
@@ -35,13 +36,13 @@ export const fileRoutes: FastifyPluginAsync = async (app) => {
 
   app.get<{ Querystring: { path?: string } }>("/api/file", async (req, reply) => {
     const rel = req.query.path ?? "";
-    if (!rel || rel.includes("\0")) {
+    if (!rel) {
       return reply.code(400).send({ error: "missing path" });
     }
     // Jail: resolve, then require the content dir prefix. Rejects `..` and
     // absolute escapes identically to the shell-side realpath check.
-    const abs = path.resolve(config.contentDir, rel);
-    if (abs !== config.contentDir && !abs.startsWith(config.contentDir + path.sep)) {
+    const abs = resolveWithin(config.contentDir, rel);
+    if (abs === null) {
       return reply.code(403).send({ error: "path escapes content jail" });
     }
     let st;
