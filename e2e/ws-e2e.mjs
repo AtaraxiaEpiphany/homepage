@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import { spawn } from "node:child_process";
+import { spawn, execSync } from "node:child_process";
 
 // Stack env this suite assumes (see README "Broker mode" era defaults apart):
 //   RATE_LIMIT_DISABLED=1        the suite shares one IP; create throttling
@@ -139,7 +139,9 @@ const record = (name, ok, detail = "") => { ok ? pass++ : fail++; console.log(`$
 
 // --- phase 1: public mode ---------------------------------------------------
 const A = await Tab.open(PAGE);
-record("T1 boot: motd rendered", await A.waitForBuffer("open hello.md", 20000));
+// 30s: a cold k8s worker pod boots its first jail slower than the
+// standalone shape the original 20s window was tuned for.
+record("T1 boot: motd rendered", await A.waitForBuffer("throwaway", 30000));
 
 const storeA = await A.storage();
 record(
@@ -161,7 +163,7 @@ record("T4b shell interactive after reattach+nudge: post6", await A.waitForBuffe
 
 // takeover: B loads (own session), steals A's pair, reloads -> attaches A's session
 const B = await Tab.open(PAGE);
-await B.waitForText("open hello.md", 20000);
+await B.waitForText("throwaway", 20000);
 await B.evaluate(`sessionStorage.setItem("homepage:sessionId", ${JSON.stringify(JSON.stringify(storeA))})`);
 await B.reload();
 await sleep(2000);

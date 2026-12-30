@@ -1,6 +1,7 @@
-# Dev-only: the e2e/saturation harness shares one IP through the
-# port-forward, and the create bucket (6/min, deliberately shared behind a
-# proxy) eats the test load. Production keeps the floor — do not copy this.
+# Dev-only tuning for the e2e/saturation harness: it shares one IP through
+# the port-forward (create bucket would eat the test load) and needs a
+# 3-session visitor budget + short reattach grace to exercise takeover.
+# Production keeps the defaults — do not copy this.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,3 +15,7 @@ spec:
           env:
             - name: RATE_LIMIT_DISABLED
               value: "1"
+            - name: VISITOR_MAX_SESSIONS
+              value: "3"
+            - name: REATTACH_GRACE_MS
+              value: "3000"
