@@ -18,9 +18,11 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/shell-server/package.json apps/shell-server/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
+COPY packages/server-core/package.json packages/server-core/
 RUN pnpm install --frozen-lockfile
 COPY apps/shell-server/ apps/shell-server/
 COPY packages/shared/ packages/shared/
+COPY packages/server-core/ packages/server-core/
 RUN pnpm deploy --filter @homepage/shell-server --prod /srv/server
 
 # ubuntu:24.04 — glibc base keeps the vendored gnu builds (eza) working;

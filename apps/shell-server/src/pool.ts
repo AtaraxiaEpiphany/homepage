@@ -1,6 +1,6 @@
 import type { Session } from "./session.js";
 import { config } from "./config.js";
-import { incCounter, setGauge } from "./metrics.js";
+import { incCounter, setGauge } from "@homepage/server-core";
 
 /**
  * Warm pool: pre-spawned, never-bound sessions handed out synchronously on

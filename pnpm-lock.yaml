@@ -35,6 +35,9 @@ importers:
       '@fastify/websocket':
         specifier: ^11.0.1
         version: 11.3.8
+      '@homepage/server-core':
+        specifier: workspace:*
+        version: link:../../packages/server-core
       '@homepage/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -124,6 +127,12 @@ importers:
       vite:
         specifier: ^6.3.0
         version: 6.4.6(@types/node@22.20.8)(tsx@4.23.16)
+
+  packages/server-core:
+    dependencies:
+      redis:
+        specifier: ^6.3.0
+        version: 6.4.0
 
   packages/shared: {}
 

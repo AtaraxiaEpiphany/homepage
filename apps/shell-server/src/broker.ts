@@ -2,7 +2,7 @@ import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { RedisClientType } from "redis";
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
-import type { AdmissionStore } from "./admission/index.js";
+import type { AdmissionStore } from "@homepage/server-core";
 import {
   HEARTBEAT_MS,
   HOST_STALE_MS,
@@ -10,11 +10,11 @@ import {
   QUEUE_KEY,
   TICKET_KEY,
   type HostRecord,
-} from "./admission/redis.js";
+} from "@homepage/server-core";
 import { sanitizeVisitor } from "./ws.js";
 import { rateLimiter } from "./ratelimit.js";
 import { isDraining } from "./shutdown.js";
-import { incCounter } from "./metrics.js";
+import { incCounter } from "@homepage/server-core";
 import { opsGuard } from "./opsauth.js";
 
 export interface BrokerOptions {

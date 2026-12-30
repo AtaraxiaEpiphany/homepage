@@ -5,10 +5,10 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { config } from "./config.js";
 import type { Session, SessionRegistry } from "./session.js";
 import type { WarmPool } from "./pool.js";
-import { incCounter } from "./metrics.js";
+import { incCounter } from "@homepage/server-core";
 import { isDraining } from "./shutdown.js";
 import { rateLimiter } from "./ratelimit.js";
-import type { AdmissionStore, QueueHandle, AcquireVerdict } from "./admission/index.js";
+import type { AdmissionStore, QueueHandle, AcquireVerdict } from "@homepage/server-core";
 
 const MAX_CONTROL_FRAME = 64 * 1024; // JSON text frames
 const MAX_INPUT_FRAME = 1024 * 1024; // raw stdin bytes (paste guard)

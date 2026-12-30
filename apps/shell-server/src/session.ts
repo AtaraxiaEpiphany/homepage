@@ -4,7 +4,7 @@ import { spawn, type IPty } from "node-pty";
 import { config } from "./config.js";
 import { jailLoginArgs, jailRlimitEnv, strayKillArgs } from "./jail-spawn.js";
 import { leaseUid, releaseUid } from "./uid.js";
-import { SPAWN_BUCKETS_MS, incCounter, observeHistogram, setGauge } from "./metrics.js";
+import { SPAWN_BUCKETS_MS, incCounter, observeHistogram, setGauge } from "@homepage/server-core";
 import { effectiveTimeouts } from "./timeout-policy.js";
 
 /** Module-level so the gauge survives registry map churn between create/exit. */

@@ -6,9 +6,8 @@ import { Session, SessionRegistry } from "./session.js";
 import { WarmPool } from "./pool.js";
 import { wsRoutes } from "./ws.js";
 import { fileRoutes } from "./files.js";
-import { render } from "./metrics.js";
+import { render, createAdmission } from "@homepage/server-core";
 import { installShutdown } from "./shutdown.js";
-import { createAdmission } from "./admission/index.js";
 import { opsGuard } from "./opsauth.js";
 const app = Fastify({
   logger: true,
@@ -27,7 +26,16 @@ const pool = new WarmPool(
   () => new Session(80, 24, () => {}),
   () => registry.size,
 );
-const { store: admission, redis } = await createAdmission(() => registry.size + pool.reserved());
+const { store: admission, redis } = await createAdmission({
+  redisUrl: config.brokerRedisUrl,
+  maxSessions: config.maxSessions,
+  capacityUsed: () => registry.size + pool.reserved(),
+  visitorMaxSessions: config.visitorMaxSessions,
+  queueMax: config.queueMax,
+  queueTimeoutMs: config.queueTimeoutMs,
+  hostId: config.hostId,
+  hostPublicUrl: config.hostPublicUrl === "" ? null : config.hostPublicUrl,
+});
 // Waiting-room visitors outrank warm spares: when the queue grows past the
 // free capacity the pool sheds shells (and wakes the queue to claim the
 // slots); when it shrinks the pool refills. queueDepth is read through the
