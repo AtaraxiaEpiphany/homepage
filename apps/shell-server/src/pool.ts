@@ -1,5 +1,4 @@
-import { config } from "./config.js";
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 import { incCounter, setGauge } from "./metrics.js";
 
 /**
