@@ -78,13 +78,15 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   /**
-   * Trust the reverse proxy chain for the abuse floor's IP key (fastify
-   * trustProxy). Off by default: the floor keys on the raw socket address.
-   * On behind an ingress that overwrites X-Forwarded-For (the k8s shape),
+   * Trust the immediate reverse proxy for the abuse floor's IP key. Off by
+   * default: the floor keys on the raw socket address. On behind an ingress
+   * that APPENDS the client address to X-Forwarded-For (the k8s shape),
    * otherwise every visitor shares the proxy's bucket and MAX_WS_PER_IP
-   * caps the whole site.
+   * caps the whole site. TRUST_PROXY=1 trusts hop 0 only — a visitor-supplied
+   * fake leftmost XFF entry is never taken (trustProxy: true would trust
+   * every hop and make the floor spoofable).
    */
-  trustProxy: process.env.TRUST_PROXY === "1",
+  trustProxy: process.env.TRUST_PROXY === "1" ? (address: string, hop: number) => hop === 0 : false,
   /** Read-only content jail exposed to the shell and the /api/file* routes. */
   contentDir: path.resolve(process.env.CONTENT_DIR ?? path.join(REPO_ROOT, "content")),
   /** Image identity reported in the S2C status frame (ws.ts). */

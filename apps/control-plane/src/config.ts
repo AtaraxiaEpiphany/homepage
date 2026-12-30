@@ -38,7 +38,7 @@ export const config = {
    * Trust the ingress chain for the abuse floor's IP key (see the worker's
    * TRUST_PROXY) — the control-plane serves the public admission surface.
    */
-  trustProxy: process.env.TRUST_PROXY === "1",
+  trustProxy: process.env.TRUST_PROXY === "1" ? (address: string, hop: number) => hop === 0 : false,
 };
 
 if (config.brokerRedisUrl === "") {
