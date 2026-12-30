@@ -17,6 +17,7 @@ export {
   VISITOR_KEY,
   HEARTBEAT_MS,
   HOST_STALE_MS,
+  GRANT_TTL_MS,
   type HostRecord,
 } from "./admission/redis.js";
 export {

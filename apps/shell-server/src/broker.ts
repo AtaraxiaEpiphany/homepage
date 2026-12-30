@@ -140,7 +140,7 @@ export const brokerRoutes: FastifyPluginAsync<BrokerOptions> = async (app, opts)
       return { granted: false, queued: true, position: (idx ?? -1) + 1 };
     }
     if (t.s === "granted" || t.s === "admitted") {
-      return { granted: true, endpoint: t.u ?? null };
+      return { granted: true, endpoint: t.u || null };
     }
     return reply.code(404).send({ error: "ticket_unknown" });
   });

@@ -22,7 +22,7 @@ const HOSTS_KEY = "hp:hosts";
  */
 const QUEUED_TTL_MS = 120_000;
 /** TTL of a `granted`/`admitted` ticket — the client should redeem promptly. */
-const GRANT_TTL_MS = 30_000;
+export const GRANT_TTL_MS = 30_000;
 /** How often a host's presence in `hp:hosts` is refreshed (see broker.ts). */
 export const HEARTBEAT_MS = 5_000;
 /** A host whose heartbeat is older than this is treated as gone. */
