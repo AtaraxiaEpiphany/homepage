@@ -8,7 +8,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @homepage/web dev",
     "dev:server": "pnpm --filter @homepage/shell-server dev",
-    "build:worker-image": "podman build --network host -f container/Dockerfile -t homepage-worker:dev .",
+    "build:worker-image": "podman build --network host -f container/Dockerfile -t homepage-worker:dev . && podman image prune -f",
     "run:worker": "scripts/run-worker.sh",
     "e2e": "node e2e/ws-e2e.mjs",
     "test": "vitest run",
@@ -20,6 +20,7 @@
     "globals": "^15.15.0",
     "puppeteer-core": "^25.12.0",
     "typescript-eslint": "^8.79.0",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "ws": "^8.23.4"
   }
 }

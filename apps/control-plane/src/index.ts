@@ -6,6 +6,7 @@ import { setHeaderOptions, type AppsV1Api } from "@kubernetes/client-node";
 import {
   createOpsGuard,
   createRateLimiter,
+  effectiveBound,
   incCounter,
   RedisAdmission,
   sanitizeVisitor,
@@ -36,17 +37,26 @@ await redis.connect();
 /**
  * Aggregate admission view: `bound` is the sum of fresh worker heartbeats,
  * refreshed each reconcile tick and read synchronously by the admission
- * store (whose capacity hook is sync by contract). The fleet cap is the
- * worst-case fleet — every max-replica worker full — because the scaler
- * grows the fleet under load; admission stays open until the ceiling is
- * truly hit. Grants are unpinned (u: null — same public origin via the
- * ingress); the worker that redeems charges its own local capacity.
+ * store (whose capacity hook is sync by contract). The store's cap is the
+ * worst-case fleet; the capacity hook adds the shortfall of unscheduled
+ * replicas (effectiveBound) so admission queues at the CURRENT fleet's
+ * capacity — the scaler grows the fleet when waiters appear, and the
+ * shortfall shrinks as replicas schedule. Grants are unpinned (u: null —
+ * same public origin via the ingress); the redeeming worker charges its own
+ * local capacity.
  */
 let aggregateBound = 0;
+let currentReplicas = config.scalerMinReplicas;
 const admission = new RedisAdmission(
   redis,
   config.scalerMaxReplicas * config.workerMaxSessions,
-  () => aggregateBound,
+  () =>
+    effectiveBound({
+      bound: aggregateBound,
+      replicas: currentReplicas,
+      maxReplicas: config.scalerMaxReplicas,
+      maxSessions: config.workerMaxSessions,
+    }),
   config.visitorMaxSessions,
   config.queueMax,
   config.queueTimeoutMs,
@@ -96,6 +106,7 @@ const reconcile = async (): Promise<void> => {
       namespace: config.namespace,
     });
     const replicas = dep.status?.replicas ?? dep.spec?.replicas ?? 1;
+    currentReplicas = replicas;
     const target = targetReplicas({
       waiting,
       bound,

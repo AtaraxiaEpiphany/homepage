@@ -77,6 +77,14 @@ export const config = {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean),
+  /**
+   * Trust the reverse proxy chain for the abuse floor's IP key (fastify
+   * trustProxy). Off by default: the floor keys on the raw socket address.
+   * On behind an ingress that overwrites X-Forwarded-For (the k8s shape),
+   * otherwise every visitor shares the proxy's bucket and MAX_WS_PER_IP
+   * caps the whole site.
+   */
+  trustProxy: process.env.TRUST_PROXY === "1",
   /** Read-only content jail exposed to the shell and the /api/file* routes. */
   contentDir: path.resolve(process.env.CONTENT_DIR ?? path.join(REPO_ROOT, "content")),
   /** Image identity reported in the S2C status frame (ws.ts). */

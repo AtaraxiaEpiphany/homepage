@@ -50,7 +50,7 @@ spec:
       serviceAccountName: control-plane
       containers:
         - name: control-plane
-          image: homepage-control-plane:latest
+          image: localhost/homepage-control-plane:latest
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8788 }]
           env:

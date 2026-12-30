@@ -27,6 +27,6 @@ export {
   observeHistogram,
   SPAWN_BUCKETS_MS,
 } from "./metrics.js";
-export { targetReplicas } from "./scaler.js";
+export { targetReplicas, effectiveBound } from "./scaler.js";
 export { createRateLimiter, type CreateVerdict, type AuthFailVerdict } from "./ratelimit.js";
 export { createOpsGuard, sanitizeVisitor, socketIp } from "./guards.js";

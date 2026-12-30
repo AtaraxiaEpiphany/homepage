@@ -17,9 +17,12 @@ echo "==> building images"
 pnpm run build:worker-image
 podman build --network host -f container/Dockerfile.control-plane -t homepage-control-plane:dev .
 
-echo "==> loading into minikube"
-minikube image load homepage-worker:dev
-minikube image load homepage-control-plane:dev
+echo "==> loading into minikube (podman store → tarball: minikube cannot read rootless podman directly)"
+podman save -o /tmp/homepage-worker.tar homepage-worker:dev
+podman save -o /tmp/homepage-cp.tar homepage-control-plane:dev
+minikube image load /tmp/homepage-worker.tar
+minikube image load /tmp/homepage-cp.tar
+rm -f /tmp/homepage-worker.tar /tmp/homepage-cp.tar
 
 echo "==> installing the seccomp allowlist on the node"
 minikube ssh "sudo mkdir -p /var/lib/kubelet/seccomp"

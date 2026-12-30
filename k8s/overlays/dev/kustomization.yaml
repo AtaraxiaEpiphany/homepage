@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - ../../base
 images:
-  - name: homepage-worker
+  - name: localhost/homepage-worker
     newTag: dev
-  - name: homepage-control-plane
+  - name: localhost/homepage-control-plane
     newTag: dev

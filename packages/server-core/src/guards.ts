@@ -37,8 +37,15 @@ const VISITOR_RE = /^[\w-]{8,128}$/;
 export const sanitizeVisitor = (v: unknown): string | null =>
   typeof v === "string" && VISITOR_RE.test(v) ? v : null;
 
-/** Normalize IPv4-mapped IPv6 so the limiter sees one form per address. */
+/**
+ * Abuse-floor key. Without trustProxy this is the raw socket address — never
+ * a forwarded header, so a spoofed X-Forwarded-For cannot dodge the floor.
+ * With trustProxy (TRUST_PROXY=1, the k8s ingress shape) fastify resolves the
+ * proxy chain and request.ip is the real client address; the port-forward/
+ * ingress then collapses all visitors into one bucket, which is exactly
+ * what the floor is NOT for.
+ */
 export const socketIp = (request: FastifyRequest): string => {
-  const raw = request.socket?.remoteAddress ?? "unknown";
+  const raw = request.ip ?? request.socket?.remoteAddress ?? "unknown";
   return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
 };

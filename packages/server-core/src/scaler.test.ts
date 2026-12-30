@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { targetReplicas } from "./scaler.js";
+import { targetReplicas, effectiveBound } from "./scaler.js";
 
 const base = { min: 1, max: 3, maxSessions: 8 };
 
@@ -32,5 +32,23 @@ describe("targetReplicas", () => {
   it("clamps replicas up to max and down to min before comparing", () => {
     expect(targetReplicas({ ...base, waiting: 1, bound: 0, replicas: 5 })).toBe(3);
     expect(targetReplicas({ ...base, waiting: 0, bound: 0, replicas: 0 })).toBe(1);
+  });
+});
+
+describe("effectiveBound", () => {
+  const maxSessions = 8;
+
+  it("adds the shortfall of unscheduled replicas so admission queues at current fleet capacity", () => {
+    // 1 live worker (bound 3), fleet worst case 2: 3 + 8 = 11 — a 16-cap
+    // store queues when bound reaches 8 (current fleet), not 16.
+    expect(effectiveBound({ bound: 3, replicas: 1, maxReplicas: 2, maxSessions })).toBe(11);
+  });
+
+  it("is plain bound once the fleet is fully scheduled", () => {
+    expect(effectiveBound({ bound: 16, replicas: 2, maxReplicas: 2, maxSessions })).toBe(16);
+  });
+
+  it("never subtracts (more scheduled replicas than worst case clamp)", () => {
+    expect(effectiveBound({ bound: 5, replicas: 3, maxReplicas: 2, maxSessions })).toBe(5);
   });
 });

@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: homepage-worker:latest
+          image: localhost/homepage-worker:latest
           imagePullPolicy: IfNotPresent
           securityContext:
             readOnlyRootFilesystem: true
@@ -30,7 +30,9 @@ spec:
               add: [SYS_ADMIN, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, SETUID, SETGID, KILL]
             seccompProfile:
               type: Localhost
-              localhostPath: seccomp/worker.json
+              # Relative to the node's /var/lib/kubelet/seccomp/ (the
+              # k8s-dev script copies container/seccomp/worker.json there).
+              localhostProfile: worker.json
           ports: [{ containerPort: 8787 }]
           env:
             - name: WS_HOST
@@ -47,8 +49,17 @@ spec:
               value: ""
             - name: MAX_SESSIONS
               value: "8"
+            # The ingress fronts every visitor; trust its X-Forwarded-For so
+            # the per-IP abuse floor keys on real client addresses.
+            - name: TRUST_PROXY
+              value: "1"
+            - name: MAX_WS_PER_IP
+              value: "64"
           resources:
-            requests: { memory: 1.5Gi, cpu: "1" }
+            # Request below the kube-system reservation floor on the 2-CPU
+            # host (requests are the scheduling floor); the 1-CPU limit stays
+            # the hard ceiling (ADR 0002).
+            requests: { memory: 1.5Gi, cpu: 500m }
             limits: { memory: 1.5Gi, cpu: "1" }
           readinessProbe:
             httpGet: { path: /api/health, port: 8787 }

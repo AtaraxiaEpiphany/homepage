@@ -24,3 +24,21 @@ export function targetReplicas(input: {
   }
   return replicas;
 }
+
+/**
+ * Admission-view bound for an aggregate-cap admission store whose cap is the
+ * worst-case fleet: count the capacity of not-yet-scheduled replicas as
+ * consumed, so the store starts queueing at the CURRENT fleet's capacity
+ * (the scaler grows the fleet when waiters appear, and the shortfall term
+ * shrinks as replicas schedule — demand never over-grants unservable
+ * tickets). Pure — unit-tested in scaler.test.ts.
+ */
+export function effectiveBound(input: {
+  bound: number;
+  replicas: number;
+  maxReplicas: number;
+  maxSessions: number;
+}): number {
+  const shortfall = Math.max(0, input.maxReplicas - input.replicas) * input.maxSessions;
+  return input.bound + shortfall;
+}

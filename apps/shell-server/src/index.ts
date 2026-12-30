@@ -12,6 +12,7 @@ import { opsGuard } from "./guards.js";
 const app = Fastify({
   logger: true,
   bodyLimit: 4 * 1024 * 1024,
+  trustProxy: config.trustProxy,
 });
 
 const registry = new SessionRegistry(
