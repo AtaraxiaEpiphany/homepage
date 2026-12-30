@@ -1,6 +1,6 @@
 # RFC 0001 — Sandbox architecture: harden → collapse → k8s → (gVisor)
 
-Status: Accepted · Date: 2026-12-30 · Owner: tulip
+Status: Implemented (phases 0-3; phase 4 overlay shipped, live runsc blocked on host network) · Date: 2026-12-30 · Owner: tulip
 
 ## Problem
 
