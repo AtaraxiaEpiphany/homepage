@@ -6,8 +6,9 @@ import { config } from "./config.js";
 import type { Session, SessionRegistry } from "./session.js";
 import type { WarmPool } from "./pool.js";
 import { incCounter } from "@homepage/server-core";
+import { sanitizeVisitor, socketIp } from "@homepage/server-core";
 import { isDraining } from "./shutdown.js";
-import { rateLimiter } from "./ratelimit.js";
+import { rateLimiter } from "./guards.js";
 import type { AdmissionStore, QueueHandle, AcquireVerdict } from "@homepage/server-core";
 
 const MAX_CONTROL_FRAME = 64 * 1024; // JSON text frames
@@ -35,19 +36,6 @@ interface ConnState {
   /** Live waiting-room ticket, if this connection is queued for a slot. */
   queueHandle: QueueHandle | null;
 }
-
-/** Visitor tokens are opaque server-side; shape-check only. */
-const VISITOR_RE = /^[\w-]{8,128}$/;
-
-/** Shared with the broker HTTP routes — same fairness key, same rules. */
-export const sanitizeVisitor = (v: unknown): string | null =>
-  typeof v === "string" && VISITOR_RE.test(v) ? v : null;
-
-/** Normalize IPv4-mapped IPv6 so the limiter sees one form per address. */
-const socketIp = (request: FastifyRequest): string => {
-  const raw = request.socket?.remoteAddress ?? "unknown";
-  return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
-};
 
 export const wsRoutes: FastifyPluginAsync<{
   registry: SessionRegistry;

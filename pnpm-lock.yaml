@@ -130,6 +130,9 @@ importers:
 
   packages/server-core:
     dependencies:
+      fastify:
+        specifier: ^5.2.0
+        version: 5.12.10
       redis:
         specifier: ^6.3.0
         version: 6.4.0

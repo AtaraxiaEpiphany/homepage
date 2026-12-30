@@ -1,32 +1,27 @@
-import type { FastifyPluginAsync, FastifyRequest } from "fastify";
+import type { FastifyPluginAsync } from "fastify";
 import type { RedisClientType } from "redis";
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
-import type { AdmissionStore } from "@homepage/server-core";
 import {
   HEARTBEAT_MS,
   HOST_STALE_MS,
   HOSTS_KEY,
   QUEUE_KEY,
   TICKET_KEY,
+  incCounter,
+  sanitizeVisitor,
+  socketIp,
+  type AdmissionStore,
   type HostRecord,
 } from "@homepage/server-core";
-import { sanitizeVisitor } from "./ws.js";
-import { rateLimiter } from "./ratelimit.js";
+import { rateLimiter, opsGuard } from "./guards.js";
 import { isDraining } from "./shutdown.js";
-import { incCounter } from "@homepage/server-core";
-import { opsGuard } from "./opsauth.js";
 
 export interface BrokerOptions {
   redis: RedisClientType;
   store: AdmissionStore;
   capacityUsed: () => number;
 }
-
-const socketIp = (request: FastifyRequest): string => {
-  const raw = request.socket?.remoteAddress ?? "unknown";
-  return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
-};
 
 /**
  * Broker mode control plane. Admission decisions are per-host, so any

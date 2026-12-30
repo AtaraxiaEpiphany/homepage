@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "dependencies": {
+    "fastify": "^5.2.0",
     "redis": "^6.3.0"
   },
   "exports": {

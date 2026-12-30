@@ -1,4 +1,3 @@
-import { config } from "./config.js";
 
 /**
  * Per-IP abuse floor: create throttling, auth-failure lockout, concurrent-WS
@@ -141,4 +140,3 @@ export function createRateLimiter(cfg: {
   return limiter;
 }
 
-export const rateLimiter = createRateLimiter(config);

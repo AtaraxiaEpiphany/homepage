@@ -8,7 +8,7 @@ import { wsRoutes } from "./ws.js";
 import { fileRoutes } from "./files.js";
 import { render, createAdmission } from "@homepage/server-core";
 import { installShutdown } from "./shutdown.js";
-import { opsGuard } from "./opsauth.js";
+import { opsGuard } from "./guards.js";
 const app = Fastify({
   logger: true,
   bodyLimit: 4 * 1024 * 1024,
