@@ -1,4 +1,5 @@
 import type { Session } from "./session.js";
+import { config } from "./config.js";
 import { incCounter, setGauge } from "./metrics.js";
 
 /**
@@ -38,7 +39,7 @@ export class WarmPool {
     private readonly settings: {
       maxSessions: number;
       poolShellTtlMs: number;
-    } = { maxSessions: this.settings.maxSessions, poolShellTtlMs: this.settings.poolShellTtlMs },
+    } = { maxSessions: config.maxSessions, poolShellTtlMs: config.poolShellTtlMs },
   ) {
     this.timer = setInterval(() => this.sweepTtl(), 30_000);
     this.timer.unref();

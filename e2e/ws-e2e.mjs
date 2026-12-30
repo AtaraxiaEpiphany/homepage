@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import { spawn, execSync } from "node:child_process";
+import { spawn } from "node:child_process";
 
 // Stack env this suite assumes (see README "Broker mode" era defaults apart):
 //   RATE_LIMIT_DISABLED=1        the suite shares one IP; create throttling
@@ -10,12 +10,11 @@ import { spawn, execSync } from "node:child_process";
 //                                post-takeover retry needs a third slot
 //   REATTACH_GRACE_MS=3000       reaps B's orphaned boot shell ~3s after its
 //                                reload, freeing the budget for that retry
-const PAGE = "http://localhost:5174/homepage/";
+// The worker container lifecycle is the runner's job (pnpm run run:worker);
+// sessions are processes inside it now, so restarting the container is the
+// cleanup path — no per-run container kill preflight.
+const PAGE = process.env.E2E_PAGE_URL ?? "http://localhost:5173/homepage/";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// Preflight: leftover sessions from earlier runs would eat the maxSessions
-// budget and turn every later step into server_full noise.
-try { execSync("docker ps -q --filter ancestor=homepage-shell:latest | xargs -r docker kill", { stdio: "ignore" }); } catch {}
 
 // --- chrome lifecycle -------------------------------------------------------
 execSync("rm -rf /tmp/chrome-e2e", { stdio: "ignore" });

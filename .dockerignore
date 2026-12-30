@@ -1,7 +1,11 @@
-# Keep build context tiny: the image only needs dotfiles/ and the
-# container/ build scripts.
-*
-!dotfiles/
-!dotfiles/**
-!container/
-!container/**
+node_modules
+**/node_modules
+.git
+.github
+dist
+coverage
+e2e
+k8s
+.agent
+.claude
+*.md

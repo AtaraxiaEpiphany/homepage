@@ -8,7 +8,9 @@
   "scripts": {
     "dev:web": "pnpm --filter @homepage/web dev",
     "dev:server": "pnpm --filter @homepage/shell-server dev",
-    "build:shell-image": "docker compose build shell",
+    "build:worker-image": "podman build --network host -f container/Dockerfile -t homepage-worker:dev .",
+    "run:worker": "scripts/run-worker.sh",
+    "e2e": "node e2e/ws-e2e.mjs",
     "test": "vitest run",
     "lint": "eslint ."
   },
