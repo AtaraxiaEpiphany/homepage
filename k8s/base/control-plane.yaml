@@ -75,6 +75,11 @@ spec:
               value: "8"
             - name: OPS_TOKEN
               valueFrom: { secretKeyRef: { name: tulip-secrets, key: ops-token } }
+            # Cross-origin frontend (GitHub Pages) MUST set this to the Pages
+            # origin — empty = CORS fail-closed, which serves same-origin
+            # deployments only.
+            - name: CORS_ORIGINS
+              value: ""
           resources:
             requests: { memory: 128Mi, cpu: 100m }
             limits: { memory: 256Mi, cpu: 250m }

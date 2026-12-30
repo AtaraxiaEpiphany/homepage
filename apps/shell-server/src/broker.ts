@@ -91,11 +91,15 @@ export const brokerRoutes: FastifyPluginAsync<BrokerOptions> = async (app, opts)
       // visitor_limit signal; capacity self-corrects at redeem.
       store.release(visitor);
       const ticket = randomUUID();
+      // p: null — unpinned like every HTTP preflight ticket; a failed redeem
+      // must restore the original pin, not restamp this host (see
+      // RedisAdmission.restoreTicket).
       await redis.set(
         TICKET_KEY(ticket),
         JSON.stringify({
           s: "admitted",
           v: visitor,
+          p: null,
           u: config.hostPublicUrl === "" ? null : config.hostPublicUrl,
         }),
         { PX: 30_000 },

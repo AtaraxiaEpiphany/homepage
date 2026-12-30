@@ -10,6 +10,7 @@ configMapGenerator:
     files:
       - ../../content/hello.md
       - ../../content/charts.md
+      - ../../content/replay.cast
 
 resources:
   - namespace.yaml

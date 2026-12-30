@@ -63,6 +63,7 @@ local me = ARGV[1]
 local visitorMax = tonumber(ARGV[2])
 local grantTtl = ARGV[3]
 local url = ARGV[4]
+local maxGrants = tonumber(ARGV[5])
 local mine = {}
 local served = 0
 local scanned = 0
@@ -90,6 +91,12 @@ while scanned < redis.call('LLEN', KEYS[1]) do
       elseif p == me then
         table.insert(mine, t)
         scanned = 0
+      elseif maxGrants ~= nil and served >= maxGrants then
+        -- This host has no free capacity left for another grant; leave the
+        -- ticket queued for a later tick instead of stamping a slot that
+        -- does not exist (clients would fail redeem and churn the queue).
+        redis.call('RPUSH', KEYS[1], t)
+        break
       else
         -- LPOP already guarantees only this host holds the ticket, so the
         -- queued-state value is ours to overwrite (SET NX would always fail
@@ -265,8 +272,9 @@ export class RedisAdmission implements AdmissionStore {
       // The slot reserved at grant time was taken meanwhile (a local create
       // slipped in). Restore the ticket with its ORIGINAL pin — restamping
       // this host would convert a globally-drainable ticket into one only
-      // this (possibly full) host may ever complete.
-      await this.restoreTicket(ticket, visitorId, t.p);
+      // this (possibly full) host may ever complete. `?? null` keeps legacy
+      // tickets that predate the p field unpinned.
+      await this.restoreTicket(ticket, visitorId, t.p ?? null);
     }
     return { outcome: "valid", verdict, ticket, visitorId };
   }
@@ -283,6 +291,7 @@ export class RedisAdmission implements AdmissionStore {
         String(this.visitorMaxSessions),
         String(GRANT_TTL_MS),
         this.hostPublicUrl ?? "",
+        String(Math.max(0, this.maxSessions - this.capacityUsed())),
       ],
     })) as unknown[];
     const served = Number(res[0] ?? 0);

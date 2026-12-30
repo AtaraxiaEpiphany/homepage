@@ -176,9 +176,12 @@ app.post("/api/admit", async (request, reply) => {
   if (verdict.verdict === "admit") {
     admission.release(visitor);
     const ticket = randomUUID();
+    // p: null matters — on a failed redeem the store restores the ticket
+    // with its original pin, and an absent field would restamp it onto the
+    // worker that raced the redeem (globally-drainable → single-host).
     await redis.set(
       TICKET_KEY(ticket),
-      JSON.stringify({ s: "admitted", v: visitor, u: null }),
+      JSON.stringify({ s: "admitted", v: visitor, p: null, u: null }),
       { PX: GRANT_TTL_MS },
     );
     return { granted: true, ticket, endpoint: null };

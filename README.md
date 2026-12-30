@@ -133,35 +133,18 @@ Ingress route table: `/ws`, `/api/file*`, `/api/replay`, `/api/health`,
 `/api/metrics` → worker; `/api/admit`, `/api/queue/:ticket`, `/api/hosts` →
 control-plane. cert-manager issuers ship in `k8s/base/issuer.yaml` (needs
 `minikube addons enable cert-manager` or a cluster with the CRDs). With the
-ingress fronting visitors, set the worker's `TRUST_PROXY=1` (the dev overlay
-defaults do) so the per-IP abuse floor keys on real client addresses.
-
-## Deployment
-
-The frontend deploys to GitHub Pages (base `/homepage/`):
-
-1. Push to `main`; GitHub Actions (`.github/workflows/deploy.yml`) builds and publishes.
-2. In the repo's *Settings → Secrets and variables → Actions → Variables*, set the build vars:
-
-   | Variable          | Purpose                                                                                                       |
-   | ----------------- | ------------------------------------------------------------------------------------------------------------- |
-   | `VITE_WS_URL`     | Shell backend WebSocket URL (e.g. `wss://…/ws`); required unless only the broker is used.                      |
-   | `VITE_API_URL`    | Matching HTTP base (e.g. `https://…`) for `/api/file*` and `/api/replay`.                                      |
-   | `VITE_WS_TOKEN`   | Same value as the server's `WS_TOKEN` — private mode only; it ships in the bundle, so never for public sites.  |
-   | `VITE_BROKER_URL` | Base URL of a broker-enabled host (`https://…`); enables the multi-host pre-flight. Optional — see below.       |
-
-The backend is a host process (it needs `docker run`), so Pages cannot host it — run it on a Docker-capable machine behind a wss-capable reverse proxy. It has two auth modes:
-
-- **Public mode** (default): `WS_TOKEN` unset. Every visitor gets a jailed shell. The server binds `127.0.0.1` and *refuses to start* on any wider `WS_HOST` without a token — put a local reverse proxy in front for TLS and public reachability.
-- **Private mode**: `WS_TOKEN` set. Clients must send the token as the first WebSocket message (the legacy `?token=` query form is gone — it leaked the token into request logs); without it they see the offline overlay. Build the frontend with `VITE_WS_TOKEN` set to the same value. Caveat: that token is baked into the shipped JS bundle, so private mode only makes sense with private frontend hosting.
-
-Without `VITE_WS_URL` the site still deploys and just shows the offline overlay.
+ingress fronting visitors, set the worker's and control-plane's
+`TRUST_PROXY=1` so the per-IP abuse floor keys on real client addresses —
+and set the control-plane's `CORS_ORIGINS` to the Pages origin when the
+frontend is served cross-origin (empty = CORS fail-closed, same-origin
+only).
 
 ### Broker mode (multi-host waiting room)
 
-One host is a ceiling (`MAX_SESSIONS` per machine). To run several hosts behind
-one public origin, point them all at a shared redis with `BROKER_REDIS_URL` —
-each instance then joins the broker:
+On k8s the control-plane above does this for you. On bare metal (no
+cluster), several hosts can still share one waiting room: point them all
+at a shared redis with `BROKER_REDIS_URL` — each instance then joins the
+broker:
 
 - **Capacity stays per-host.** Redis holds only the control plane: the global
   waiting-room queue (`hp:queue`), admission tickets (`hp:ticket:<t>`), visitor
