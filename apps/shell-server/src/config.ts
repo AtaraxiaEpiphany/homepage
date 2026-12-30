@@ -79,62 +79,12 @@ export const config = {
     .filter(Boolean),
   /** Read-only content jail exposed to the shell and the /api/file* routes. */
   contentDir: path.resolve(process.env.CONTENT_DIR ?? path.join(REPO_ROOT, "content")),
-  image: process.env.IMAGE ?? "homepage-shell:latest",
-  /**
-   * The persistent shell box: one long-lived container every session execs
-   * into. Sessions jail inside it with bwrap (see container/jail/jail-login)
-   * — container boot cost is paid once at server boot instead of per session.
-   */
-  boxContainer: process.env.BOX_CONTAINER ?? "homepage-shell-box",
+  /** Image identity reported in the S2C status frame (ws.ts). */
+  image: process.env.IMAGE ?? "homepage-worker:latest",
   /** Jail uid range — must match the tulipjN passwd entries baked into the image. */
   jailUidBase: int("JAIL_UID_BASE", 10000),
   jailUidSlots: int("JAIL_UID_SLOTS", 32),
 };
-
-/**
- * `docker run` args for the box. It keeps CAP_SYS_ADMIN (the jail mounts
- * need it) but nothing else dangerous, drops the rest of docker's defaults.
- * seccomp and AppArmor are both unconfined: docker's default seccomp profile
- * denies mount(2) outright, and docker-default AppArmor denies it too — the
- * jail builder cannot work without it. Capabilities and the read-only,
- * no-network rootfs stay the real gate. /var/lib/sessions is the only
- * writable path: the throwaway per-session homes/tmps live there and die
- * with the box.
- */
-export const BOX_RUN_FLAGS = [
-  "-d",
-  "--name", config.boxContainer,
-  "--network", "none",
-  "--read-only",
-  "--security-opt", "seccomp=unconfined",
-  "--security-opt", "apparmor=unconfined",
-  "--tmpfs", "/var/lib/sessions:rw,nosuid,size=512m,mode=755",
-  "--cap-drop=ALL",
-  "--cap-add", "SYS_ADMIN",
-  "--cap-add", "CHOWN",
-  "--cap-add", "DAC_OVERRIDE",
-  "--cap-add", "FOWNER",
-  "--cap-add", "FSETID",
-  "--cap-add", "SETUID",
-  "--cap-add", "SETGID",
-  "--cap-add", "KILL",
-  "--pids-limit", "4096",
-  "--memory", "3g",
-  "--cpus", "2.0",
-  "--mount", `type=bind,src=${config.contentDir},dst=/home/tulip/content,ro,bind-recursive=disabled`,
-  config.image,
-  "sleep", "infinity",
-];
-
-/** `docker exec` args that land a session shell in its bwrap jail. */
-export const boxExecFlags = (uid: number): string[] => [
-  "exec",
-  "--interactive",
-  "--tty",
-  config.boxContainer,
-  "/usr/local/sbin/jail-login",
-  String(uid),
-];
 
 if (!existsSync(config.contentDir)) {
   throw new Error(`CONTENT_DIR does not exist: ${config.contentDir}`);

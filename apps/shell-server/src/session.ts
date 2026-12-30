@@ -1,13 +1,29 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { spawn as nodeSpawn } from "node:child_process";
 import { spawn, type IPty } from "node-pty";
-import { boxExecFlags, config } from "./config.js";
-import { killStrays } from "./box.js";
+import { config } from "./config.js";
+import { jailLoginArgs, strayKillArgs } from "./jail-spawn.js";
 import { leaseUid, releaseUid } from "./uid.js";
 import { SPAWN_BUCKETS_MS, incCounter, observeHistogram, setGauge } from "./metrics.js";
 import { effectiveTimeouts } from "./timeout-policy.js";
 
 /** Module-level so the gauge survives registry map churn between create/exit. */
 let liveSessions = 0;
+
+/**
+ * Best-effort sweep of a session's processes after its shell died: the pty
+ * client is gone but the jailed uid may have orphaned processes inside the
+ * worker container. Resolve on any exit code — pkill exits 1 when nothing
+ * matched, which is the happy path.
+ */
+function killStrays(uid: number): Promise<void> {
+  const args = strayKillArgs(uid);
+  return new Promise((resolve) => {
+    const child = nodeSpawn(args[0]!, args.slice(1), { stdio: "ignore" });
+    child.on("error", () => resolve());
+    child.on("exit", () => resolve());
+  });
+}
 
 /**
  * One Session = one bwrap jail inside the persistent shell box, one node-pty
@@ -62,7 +78,7 @@ export class Session {
     this.cols = cols;
     this.rows = rows;
     this.exitFinalizer = onExit;
-    this.pty = spawn("docker", boxExecFlags(this.jailUid), {
+    this.pty = spawn(jailLoginArgs(this.jailUid)[0]!, jailLoginArgs(this.jailUid).slice(1), {
       name: "xterm-256color",
       cols,
       rows,
