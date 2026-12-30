@@ -15,7 +15,7 @@ exec podman run --rm --name homepage-worker-e2e \
   --cap-add SYS_ADMIN --cap-add CHOWN --cap-add DAC_OVERRIDE \
   --cap-add FOWNER --cap-add FSETID --cap-add SETUID --cap-add SETGID \
   --cap-add KILL \
-  --security-opt seccomp=unconfined \
+  --security-opt seccomp="$(pwd)/container/seccomp/worker.json" \
   --tmpfs /var/lib/sessions:rw,nosuid,size=512m,mode=755 \
   -e WS_PORT=8787 \
   -e WS_HOST=0.0.0.0 \
