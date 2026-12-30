@@ -19,6 +19,10 @@ spec:
       annotations:
         controller.kubernetes.io/pod-deletion-cost: "0"
     spec:
+      # Scale-down safety net: the server's own shutdown (SIGTERM path)
+      # kills sessions cleanly; the preStop hook in the container gives the
+      # ingress its window first.
+      terminationGracePeriodSeconds: 30
       containers:
         - name: worker
           image: localhost/homepage-worker:latest
@@ -75,7 +79,6 @@ spec:
           lifecycle:
             preStop:
               exec: { command: ["sleep", "5"] }
-          terminationGracePeriodSeconds: 30
           volumeMounts:
             - { name: sessions, mountPath: /var/lib/sessions }
             - { name: tmp, mountPath: /tmp }
