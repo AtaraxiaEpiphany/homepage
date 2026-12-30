@@ -23,7 +23,7 @@ RUN pnpm install --frozen-lockfile
 COPY apps/shell-server/ apps/shell-server/
 COPY packages/shared/ packages/shared/
 COPY packages/server-core/ packages/server-core/
-RUN pnpm deploy --filter @homepage/shell-server --prod /srv/server
+RUN pnpm deploy --legacy --filter @homepage/shell-server --prod /srv/server
 
 # ubuntu:24.04 — glibc base keeps the vendored gnu builds (eza) working;
 # alpine/musl would not. Package and binary installation lives in

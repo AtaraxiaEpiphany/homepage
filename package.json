@@ -9,7 +9,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @homepage/web dev",
     "dev:server": "pnpm --filter @homepage/shell-server dev",
-    "build:worker-image": "podman build --network host -f container/Dockerfile -t homepage-worker:dev . && podman image prune -f",
+    "build:worker-image": "podman build --network host -f container/Dockerfile -t homepage-worker:dev . && podman images -a --filter dangling=true --format '{{.ID}}' | xargs -r podman rmi -f",
     "run:worker": "scripts/run-worker.sh",
     "e2e": "node e2e/ws-e2e.mjs",
     "test": "vitest run",

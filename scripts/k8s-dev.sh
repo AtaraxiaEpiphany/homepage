@@ -40,7 +40,9 @@ kubectl -n tulip rollout status deployment/control-plane
 kubectl -n tulip rollout status deployment/homepage-worker
 
 echo "==> reclaiming build caches (host disk is small)"
-podman image prune -f
+# podman build leaves per-stage dangling images ~1.3GB each; plain
+# `image prune -f` does not touch them.
+podman images -a --filter dangling=true --format '{{.ID}}' | xargs -r podman rmi -f
 podman container prune -f
 # dangling layers inside the node only; images with running pods survive
 minikube ssh "sudo crictl rmi --prune" 2>/dev/null || true
