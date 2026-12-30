@@ -36,3 +36,34 @@ export const jailRlimitEnv = (r: JailRlimits): Record<string, string> => ({
   JAIL_RLIMIT_FDS: String(r.fds),
   JAIL_RLIMIT_FILE_KB: String(r.fileKb),
 });
+
+const SESSION_ENV_KEYS = [
+  "PATH",
+  "LANG",
+  "TZ",
+  "ZDOTDIR",
+  "ZIM_HOME",
+  "ZIM_CONFIG_FILE",
+  "BAT_CONFIG_PATH",
+  "TERM_PROGRAM",
+] as const;
+
+/**
+ * Env for the session pty — a WHITELIST, never a spread of process.env: the
+ * server process holds WS_TOKEN/OPS_TOKEN/BROKER_REDIS_URL, and anything
+ * spread here lands in every visitor's zsh (`env`, /proc/self/environ).
+ * TERM/COLORTERM are forced for the terminal contract (session.ts).
+ */
+export const sessionEnv = (
+  base: NodeJS.ProcessEnv,
+  rlimits: JailRlimits,
+): Record<string, string> => {
+  const env: Record<string, string> = { ...jailRlimitEnv(rlimits) };
+  for (const key of SESSION_ENV_KEYS) {
+    const v = base[key];
+    if (v !== undefined) env[key] = v;
+  }
+  env.TERM = "xterm-256color";
+  env.COLORTERM = "truecolor";
+  return env;
+};

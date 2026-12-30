@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn as nodeSpawn } from "node:child_process";
 import { spawn, type IPty } from "node-pty";
 import { config } from "./config.js";
-import { jailLoginArgs, jailRlimitEnv, strayKillArgs } from "./jail-spawn.js";
+import { jailLoginArgs, sessionEnv, strayKillArgs } from "./jail-spawn.js";
 import { leaseUid, releaseUid } from "./uid.js";
 import { SPAWN_BUCKETS_MS, incCounter, observeHistogram, setGauge } from "@homepage/server-core";
 import { effectiveTimeouts } from "./timeout-policy.js";
@@ -83,12 +83,7 @@ export class Session {
       cols,
       rows,
       cwd: config.contentDir,
-      env: {
-        ...process.env,
-        ...jailRlimitEnv(config.jailRlimits),
-        TERM: "xterm-256color",
-        COLORTERM: "truecolor",
-      },
+      env: sessionEnv(process.env, config.jailRlimits),
     });
 
     setGauge("sessions_active", ++liveSessions);
