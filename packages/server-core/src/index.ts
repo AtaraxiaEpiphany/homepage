@@ -26,3 +26,4 @@ export {
   observeHistogram,
   SPAWN_BUCKETS_MS,
 } from "./metrics.js";
+export { targetReplicas } from "./scaler.js";
