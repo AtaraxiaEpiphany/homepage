@@ -1,0 +1,77 @@
+# Worker: the sandbox host. One worker hosts up to MAX_SESSIONS jailed
+# sessions; the control-plane scaler owns the replica count (replicas: 1 is
+# only the bootstrapping floor). Sessions are processes inside the container,
+# so the securityContext carries the jail-builder capability set and the
+# node-local seccomp allowlist (see scripts/k8s-dev.sh: it copies
+# container/seccomp/worker.json to /var/lib/kubelet/seccomp/ on the node).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homepage-worker
+  namespace: tulip
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: homepage-worker }
+  template:
+    metadata:
+      labels: { app: homepage-worker }
+      annotations:
+        controller.kubernetes.io/pod-deletion-cost: "0"
+    spec:
+      containers:
+        - name: worker
+          image: homepage-worker:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: [SYS_ADMIN, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, SETUID, SETGID, KILL]
+            seccompProfile:
+              type: Localhost
+              localhostPath: seccomp/worker.json
+          ports: [{ containerPort: 8787 }]
+          env:
+            - name: WS_HOST
+              value: "0.0.0.0"
+            - name: WS_PORT
+              value: "8787"
+            - name: BROKER_REDIS_URL
+              value: redis://redis.tulip.svc.cluster.local:6379
+            - name: WS_TOKEN
+              valueFrom: { secretKeyRef: { name: tulip-secrets, key: ws-token } }
+            - name: OPS_TOKEN
+              valueFrom: { secretKeyRef: { name: tulip-secrets, key: ops-token } }
+            - name: HOST_PUBLIC_URL
+              value: ""
+            - name: MAX_SESSIONS
+              value: "8"
+          resources:
+            requests: { memory: 1.5Gi, cpu: "1" }
+            limits: { memory: 1.5Gi, cpu: "1" }
+          readinessProbe:
+            httpGet: { path: /api/health, port: 8787 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: 8787 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - { name: sessions, mountPath: /var/lib/sessions }
+            - { name: tmp, mountPath: /tmp }
+            - { name: content, mountPath: /home/tulip/content, readOnly: true }
+      volumes:
+        - { name: sessions, emptyDir: { medium: Memory, sizeLimit: 512Mi } }
+        - { name: tmp, emptyDir: { medium: Memory, sizeLimit: 256Mi } }
+        - { name: content, configMap: { name: content } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homepage-worker
+  namespace: tulip
+spec:
+  selector: { app: homepage-worker }
+  ports: [{ port: 8787, targetPort: 8787 }]

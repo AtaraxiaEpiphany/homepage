@@ -1,0 +1,33 @@
+# Route table (refuter-verified): the worker serves the data plane and file
+# routes; only the three admission surfaces go to the control-plane.
+# WS upgrades need the long read/send timeouts. TLS termination happens at
+# ingress-nginx; production overlays add the certificate + secret block
+# (cert-manager, ClusterIssuer in issuer.yaml).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tulip
+  namespace: tulip
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api/admit
+            pathType: Prefix
+            backend: { service: { name: control-plane, port: { number: 8788 } } }
+          - path: /api/queue
+            pathType: Prefix
+            backend: { service: { name: control-plane, port: { number: 8788 } } }
+          - path: /api/hosts
+            pathType: Prefix
+            backend: { service: { name: control-plane, port: { number: 8788 } } }
+          - path: /ws
+            pathType: Prefix
+            backend: { service: { name: homepage-worker, port: { number: 8787 } } }
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: homepage-worker, port: { number: 8787 } } }

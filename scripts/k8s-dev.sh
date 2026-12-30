@@ -1,0 +1,39 @@
+#!/bin/sh
+# Dev loop for the k8s deployment on minikube:
+#   1. build worker + control-plane images (rootless podman)
+#   2. load them into the minikube node
+#   3. copy the seccomp allowlist where the kubelet expects it
+#   4. apply the dev overlay (needs --load-restrictor for ../content refs)
+#   5. wait for rollouts
+#
+# Prereqs: minikube running with the ingress addon
+#   minikube addons enable ingress
+# and secrets created once:
+#   kubectl -n tulip create secret generic tulip-secrets \
+#     --from-literal=ws-token="$WS_TOKEN" --from-literal=ops-token="$OPS_TOKEN"
+set -eu
+
+echo "==> building images"
+pnpm run build:worker-image
+podman build --network host -f container/Dockerfile.control-plane -t homepage-control-plane:dev .
+
+echo "==> loading into minikube"
+minikube image load homepage-worker:dev
+minikube image load homepage-control-plane:dev
+
+echo "==> installing the seccomp allowlist on the node"
+minikube ssh "sudo mkdir -p /var/lib/kubelet/seccomp"
+minikube cp container/seccomp/worker.json /tmp/worker.json
+minikube ssh "sudo mv /tmp/worker.json /var/lib/kubelet/seccomp/worker.json"
+
+echo "==> applying k8s/overlays/dev"
+kubectl kustomize k8s/overlays/dev --load-restrictor=LoadRestrictionsNone | kubectl apply -f -
+
+echo "==> best-effort ClusterIssuer (needs cert-manager CRDs)"
+kubectl apply -f k8s/base/issuer.yaml || echo "cert-manager CRDs absent — enable with: minikube addons enable cert-manager"
+
+echo "==> rollout status"
+kubectl -n tulip rollout status deployment/control-plane
+kubectl -n tulip rollout status deployment/homepage-worker
+
+echo "==> done. Front the ingress with: minikube service -n ingress-nginx ingress-nginx-controller --url"

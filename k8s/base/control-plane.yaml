@@ -1,0 +1,90 @@
+# Control-plane: admission HTTP surface + the worker autoscaler. The Role
+# grants exactly deployments get + deployments/scale patch in the tulip
+# namespace (ADR 0003).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: control-plane
+  namespace: tulip
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: control-plane-scaler
+  namespace: tulip
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: control-plane-scaler
+  namespace: tulip
+subjects:
+  - kind: ServiceAccount
+    name: control-plane
+    namespace: tulip
+roleRef:
+  kind: Role
+  name: control-plane-scaler
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-plane
+  namespace: tulip
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: control-plane }
+  template:
+    metadata:
+      labels: { app: control-plane }
+    spec:
+      serviceAccountName: control-plane
+      containers:
+        - name: control-plane
+          image: homepage-control-plane:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8788 }]
+          env:
+            - name: CP_HOST
+              value: "0.0.0.0"
+            - name: CP_PORT
+              value: "8788"
+            - name: BROKER_REDIS_URL
+              value: redis://redis.tulip.svc.cluster.local:6379
+            - name: K8S_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - name: WORKER_DEPLOYMENT
+              value: homepage-worker
+            - name: SCALER_MIN_REPLICAS
+              value: "1"
+            - name: SCALER_MAX_REPLICAS
+              value: "2"
+            - name: WORKER_MAX_SESSIONS
+              value: "8"
+            - name: OPS_TOKEN
+              valueFrom: { secretKeyRef: { name: tulip-secrets, key: ops-token } }
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 256Mi, cpu: 250m }
+          readinessProbe:
+            httpGet: { path: /api/health, port: 8788 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: control-plane
+  namespace: tulip
+spec:
+  selector: { app: control-plane }
+  ports: [{ port: 8788, targetPort: 8788 }]
